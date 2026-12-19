@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>X-RAT</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Share Tech Mono',monospace;-webkit-tap-highlight-color:transparent;}
+body{background:#050505;color:#e0e0e0;min-height:100vh;overflow:hidden;background-image:repeating-linear-gradient(0deg,rgba(0,0,0,0.15) 0px,rgba(0,0,0,0.15) 1px,transparent 1px,transparent 2px);touch-action:none;user-select:none;-webkit-user-select:none;}
+.container{background:#0d0d12;border:2px solid #ffff00;border-radius:20px;padding:25px 20px;width:90%;max-width:400px;margin:20px auto;box-shadow:0 0 20px rgba(255,255,0,0.2);}
+.header{text-align:center;margin-bottom:20px;border-bottom:1px dashed #333;padding-bottom:15px;}
+.header h1{font-size:22px;color:#ffff00;text-shadow:2px 0 #ff00d4,-2px 0 #00d4ff;letter-spacing:2px;}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.btn{padding:15px 10px;background:#14141b;border:2px solid #333;border-radius:14px;color:#00d4ff;font-size:12px;font-weight:bold;text-align:center;cursor:pointer;min-height:90px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;transition:0.2s;}
+.btn.active{background:#ffff00;color:#000;border-color:#ffff00;box-shadow:0 0 15px rgba(255,255,0,0.4);}
+.btn .icon{font-size:22px;}.btn .label{font-size:11px;}
+#lockInputBox{display:none;background:#14141b;border:2px solid #ff00d4;border-radius:14px;padding:20px;margin-bottom:15px;text-align:center;}
+#lockInputBox h3{color:#ff00d4;font-size:14px;margin-bottom:15px;}
+.pin-input{width:100%;padding:15px;background:#050505;border:2px solid #ff00d4;border-radius:10px;color:#ffff00;text-align:center;font-size:24px;letter-spacing:10px;outline:none;margin-bottom:10px;}
+.audio-input{width:100%;padding:10px;background:#050505;border:2px solid #00d4ff;border-radius:10px;color:#fff;margin-bottom:10px;}
+#pageLock{background:#00ff00;color:#000;min-height:100vh;width:100vw;padding:30px 20px;display:none;flex-direction:column;justify-content:center;align-items:center;position:fixed;top:0;left:0;z-index:99999;}
+#pageLock.active{display:flex;}
+.lock-container{width:90%;max-width:400px;text-align:center;}
+.lock-header{font-size:24px;font-weight:bold;margin-bottom:20px;}
+.lock-input{width:100%;padding:15px;background:#fff;border:3px solid #000;border-radius:10px;color:#000;text-align:center;font-size:24px;letter-spacing:10px;outline:none;margin-bottom:10px;font-weight:bold;}
+.error-msg{color:#ff0000;font-size:14px;margin-bottom:15px;font-weight:bold;min-height:20px;}
+.btn-unlock{width:100%;padding:15px;background:#000;color:#00ff00;border:none;border-radius:10px;font-weight:bold;cursor:pointer;font-size:16px;letter-spacing:2px;margin-bottom:20px;}
+#fakeCallNotif{display:none;position:fixed;top:15px;left:15px;right:15px;background:#1a1a2e;border:1px solid #00d4ff;border-radius:14px;padding:12px 15px;z-index:500;box-shadow:0 4px 20px rgba(0,212,255,0.4);align-items:center;gap:12px;}
+.caller-icon-sm{width:40px;height:40px;border-radius:50%;background:#00d4ff;display:flex;justify-content:center;align-items:center;font-size:20px;flex-shrink:0;}
+.call-actions{display:flex;gap:8px;}
+.call-btn-sm{width:36px;height:36px;border-radius:50%;border:none;font-size:16px;cursor:pointer;display:flex;justify-content:center;align-items:center;}
+.call-reject{background:#ff0000;color:#fff;}.call-accept{background:#00ff00;color:#000;}
+#ghostOverlay{display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:9998;pointer-events:none;}
+.touch-dot{position:absolute;width:26px;height:26px;border-radius:50%;background:rgba(0,212,255,0.6);box-shadow:0 0 15px #00d4ff;animation:touchFade 0.9s forwards;}
+@keyframes touchFade{from{transform:scale(0.5);opacity:1;}to{transform:scale(1.6);opacity:0;}}
+#cameraBox{display:none;position:relative;margin-top:15px;}
+#cameraVideo{width:100%;border-radius:14px;border:2px solid #00d4ff;display:block;background:#000;}
+#switchCamBtn{position:absolute;bottom:10px;right:10px;background:rgba(0,0,0,0.7);border:1px solid #00d4ff;color:#00d4ff;padding:10px 15px;border-radius:10px;font-size:12px;font-weight:bold;cursor:pointer;}
+.log-box{background:#000;border:1px dashed #333;border-radius:10px;padding:10px;margin-top:15px;font-size:11px;color:#00ff00;height:70px;overflow-y:auto;}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header"><h1>X-RAT</h1></div>
+  <div class="grid">
+    <button class="btn" id="btnFlash" onclick="toggleFlash(this)"><span class="icon">⚡</span><span class="label">FLASH KEDIP</span></button>
+    <button class="btn" id="btnLockPin" onclick="toggleLockPin(this)"><span class="icon">🔒</span><span class="label">LOCK PIN</span></button>
+    <button class="btn" id="btnFakeCall" onclick="toggleFakeCall(this)"><span class="icon">📞</span><span class="label">FAKE CALL</span></button>
+    <button class="btn" id="btnGhost" onclick="toggleGhostTouch(this)"><span class="icon">👆</span><span class="label">GHOST TOUCH</span></button>
+    <button class="btn" id="btnCamera" onclick="toggleCamera(this)" style="grid-column: span 2;"><span class="icon">📷</span><span class="label">SADAP KAMERA</span></button>
+  </div>
+
+  <div id="lockInputBox">
+    <h3>🔒 SET PIN & AUDIO</h3>
+    <input type="password" class="pin-input" id="pinSetupInput" placeholder="••••" maxlength="6" inputmode="numeric">
+    <input type="file" class="audio-input" id="audioSetupInput" accept="audio/*">
+    <button class="btn" onclick="lockTarget()" style="width:100%;">🔒 KUNCI TARGET</button>
+  </div>
+
+  <div id="cameraBox">
+    <video id="cameraVideo" autoplay playsinline></video>
+    <button id="switchCamBtn" onclick="switchCamera()">🔄 GANTI</button>
+  </div>
+
+  <div class="log-box" id="logBox">> SYSTEM READY</div>
+</div>
+
+<div id="pageLock">
+  <div class="lock-container">
+    <div class="lock-header">by:zidan rat</div>
+    <input type="password" class="lock-input" id="lockInput" placeholder="••••" maxlength="6" inputmode="numeric">
+    <div class="error-msg" id="errorMsg"></div>
+    <button class="btn-unlock" onclick="tryUnlock()">BUKA</button>
+    <div style="text-align:left;font-size:12px;color:#003300;line-height:1.6;background:rgba(0,0,0,0.05);padding:15px;border-radius:10px;border:1px dashed #007700;">
+      <p><b>pemilik: zidan</b></p>
+      <p>Rat adalah remote acces trojan.</p>
+      <p style="font-size:15px;font-weight:bold;color:#000;text-align:center;">Senter mu hidup itu wkwk</p>
+    </div>
+  </div>
+</div>
+
+<div id="fakeCallNotif">
+  <div class="caller-icon-sm">📞</div>
+  <div class="call-text"><h4>Panggilan Masuk</h4><p>Nomor Tidak Dikenal</p></div>
+  <div class="call-actions">
+    <button class="call-btn-sm call-reject" onclick="handleCall('reject')">✕</button>
+    <button class="call-btn-sm call-accept" onclick="handleCall('accept')">✓</button>
+  </div>
+</div>
+
+<div id="ghostOverlay"></div>
+
+<script>
+let flashActive=false,flashInterval=null,torchStream=null,torchTrack=null,flashState=false;
+let fakeCallActive=false,cameraStream=null,currentFacingMode='user',savedPin="",pinAttempts=0,isLockFlash=false,isLocked=false;
+let ghostActive=false,ghostInterval=null,savedAudioData=null;
+
+function addLog(msg){const l=document.getElementById('logBox');l.innerHTML+=`> ${msg}<br>`;l.scrollTop=l.scrollHeight;}
+
+window.onload=function(){
+  const lockState=localStorage.getItem('isLocked');
+  if(lockState==='true'){isLocked=true;savedPin=localStorage.getItem('savedPin')||'';document.getElementById('pageLock').classList.add('active');startTorch();lockNavigation();}
+  const savedAudio=localStorage.getItem('lockAudio');
+  if(savedAudio){savedAudioData=savedAudio;}
+};
+
+function lockNavigation(){history.pushState(null,'',location.href);window.onpopstate=function(){if(isLocked)history.pushState(null,'',location.href);};}
+function unlockNavigation(){window.onpopstate=null;}
+
+async function toggleFlash(btn){
+  if(flashActive){flashActive=false;btn.classList.remove('active');await stopTorch();addLog("Flash dimatikan.");return;}
+  flashActive=true;btn.classList.add('active');
+  const ok=await startTorch();if(!ok){flashActive=false;btn.classList.remove('active');}
+}
+
+async function startTorch(){
+  try{
+    if(torchStream){torchStream.getTracks().forEach(t=>t.stop());torchStream=null;torchTrack=null;}
+    torchStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+    torchTrack=torchStream.getVideoTracks()[0];
+    const cap=torchTrack.getCapabilities();
+    if(!cap.torch){addLog("HP gak support Torch API.");torchTrack.stop();torchTrack=null;torchStream.getTracks().forEach(t=>t.stop());torchStream=null;return false;}
+    addLog("Flash aktif! Kedip super kencang...");
+    flashState=false;
+    if(flashInterval)clearInterval(flashInterval);
+    flashInterval=setInterval(async()=>{if(!torchTrack)return;flashState=!flashState;try{await torchTrack.applyConstraints({advanced:[{torch:flashState}]});}catch(e){}},50);
+    return true;
+  }catch(err){addLog("Gagal akses kamera: "+err.message);return false;}
+}
+
+async function stopTorch(){
+  if(flashInterval){clearInterval(flashInterval);flashInterval=null;}
+  if(torchTrack){try{await torchTrack.applyConstraints({advanced:[{torch:false}]});}catch(e){}try{torchTrack.stop();}catch(e){}torchTrack=null;}
+  if(torchStream){torchStream.getTracks().forEach(t=>t.stop());torchStream=null;}
+  if(window.Android&&window.Android.setFlash)window.Android.setFlash(false);
+}
+
+function toggleLockPin(btn){
+  const box=document.getElementById('lockInputBox');
+  if(box.style.display==='block'){box.style.display='none';btn.classList.remove('active');}
+  else{box.style.display='block';btn.classList.add('active');}
+}
+
+function lockTarget(){
+  const pin=document.getElementById('pinSetupInput').value.trim();
+  if(pin.length<4)return alert("PIN minimal 4 digit!");
+  savedPin=pin;pinAttempts=0;
+  const audioInput=document.getElementById('audioSetupInput');
+  if(audioInput.files&&audioInput.files[0]){
+    const reader=new FileReader();
+    reader.onload=function(e){
+      savedAudioData=e.target.result;
+      localStorage.setItem('lockAudio',savedAudioData);
+      addLog("Audio lock disimpan.");
+    };
+    reader.readAsDataURL(audioInput.files[0]);
+  }
+  document.getElementById('lockInput').value="";document.getElementById('errorMsg').innerText="";
+  isLocked=true;localStorage.setItem('isLocked','true');localStorage.setItem('savedPin',pin);
+  document.getElementById('pageLock').classList.add('active');
+  addLog("Target terkunci! Flash kedip otomatis nyala.");
+  if(!isLockFlash){isLockFlash=true;startTorch();}
+  lockNavigation();
+  if(savedAudioData){const audio=new Audio(savedAudioData);audio.loop=true;audio.play().catch(e=>addLog("Audio gagal: "+e.message));}
+}
+
+function tryUnlock(){
+  const input=document.getElementById('lockInput').value.trim();
+  const errorMsg=document.getElementById('errorMsg');
+  if(input===savedPin){
+    errorMsg.style.color="#00ff00";errorMsg.innerText="PIN benar! Membuka...";
+    setTimeout(async()=>{
+      isLocked=false;localStorage.removeItem('isLocked');localStorage.removeItem('savedPin');
+      document.getElementById('pageLock').classList.remove('active');
+      addLog("HP terbuka. Flash dimatikan.");
+      if(isLockFlash){isLockFlash=false;await stopTorch();flashActive=false;const b=document.getElementById('btnFlash');if(b)b.classList.remove('active');}
+      unlockNavigation();
+    },800);
+  }else{
+    pinAttempts++;errorMsg.style.color="#ff0000";
+    errorMsg.innerText=`Kode salah btw lu panik ya😹hahahaha⚠️`;
+    document.getElementById('lockInput').value="";
+    addLog(`PIN salah (${pinAttempts}x).`);
+  }
+}
+
+function toggleFakeCall(btn){
+  const notif=document.getElementById('fakeCallNotif');
+  if(fakeCallActive){fakeCallActive=false;btn.classList.remove('active');notif.style.display='none';addLog("Fake Call dimatikan.");return;}
+  fakeCallActive=true;btn.classList.add('active');addLog("Fake Call aktif!");notif.style.display='flex';
+}
+function handleCall(action){
+  if(!fakeCallActive)return;
+  document.getElementById('fakeCallNotif').style.display='none';
+  setTimeout(()=>{if(fakeCallActive)document.getElementById('fakeCallNotif').style.display='flex';},800);
+}
+
+// GHOST TOUCH: gerak acak + bikin titik sentuhan
+function toggleGhostTouch(btn){
+  if(ghostActive){ghostActive=false;btn.classList.remove('active');clearInterval(ghostInterval);document.getElementById('ghostOverlay').style.display='none';addLog("Ghost Touch dimatikan.");return;}
+  ghostActive=true;btn.classList.add('active');addLog("Ghost Touch aktif! Gerak + klik acak...");
+  const overlay=document.getElementById('ghostOverlay');overlay.style.display='block';
+  ghostInterval=setInterval(()=>{
+    const dot=document.createElement('div');dot.className='touch-dot';
+    const x=Math.random()*(window.innerWidth-40);const y=Math.random()*(window.innerHeight-40);
+    dot.style.left=x+'px';dot.style.top=y+'px';
+    overlay.appendChild(dot);
+    // Simulasi klik di koordinat
+    try{const el=document.elementFromPoint(x+10,y+10);if(el)el.dispatchEvent(new MouseEvent('click',{bubbles:true}));}catch(e){}
+    setTimeout(()=>{if(dot.parentElement)dot.remove();},900);
+  },700);
+}
+
+// SADAP KAMERA
+async function toggleCamera(btn){
+  const box=document.getElementById('cameraBox');const video=document.getElementById('cameraVideo');
+  if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null;box.style.display='none';video.srcObject=null;btn.classList.remove('active');addLog("Kamera dimatikan.");return;}
+  try{
+    cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:currentFacingMode},audio:false});
+    video.srcObject=cameraStream;box.style.display='block';btn.classList.add('active');
+    addLog("Kamera aktif: "+(currentFacingMode==='user'?'Depan':'Belakang'));
+  }catch(err){addLog("Gagal akses kamera: "+err.message);}
+}
+async function switchCamera(){
+  currentFacingMode=currentFacingMode==='user'?'environment':'user';
+  if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null;}
+  try{
+    cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:currentFacingMode},audio:false});
+    document.getElementById('cameraVideo').srcObject=cameraStream;
+    addLog("Kamera: "+(currentFacingMode==='user'?'Depan':'Belakang'));
+  }catch(err){addLog("Error: "+err.message);}
+}
+
+// Terima perintah dari server
+window.addEventListener('message',function(e){
+  const cmd=e.data;
+  if(cmd==='flash')toggleFlash(document.getElementById('btnFlash'));
+  if(cmd==='lockpin')toggleLockPin(document.getElementById('btnLockPin'));
+  if(cmd==='fakecall')toggleFakeCall(document.getElementById('btnFakeCall'));
+  if(cmd==='ghosttouch')toggleGhostTouch(document.getElementById('btnGhost'));
+  if(cmd==='camera')toggleCamera(document.getElementById('btnCamera'));
+});
+</script>
+</body>
+</html>
